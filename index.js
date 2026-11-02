@@ -32,17 +32,15 @@ connection.on('messageCreate', (msg) => {
   } = parseFlags(filtered.substring(prefix.length));
 
   const args = rawText.split(/\s+/g);
-  let command;
-
-  // TODO: split prefixes and aliases
-  if (['card!', 'Card!'].includes(prefix)) {
-    command = prefix.substring(0, prefix.length - 1);
-  } else {
-    command = args.shift() || '';
-  }
 
   msg.prefix = prefix;
-  msg.command = command;
+  msg.command = (() => {
+    // TODO: split prefixes and aliases
+    if (['card!', 'Card!'].includes(prefix)) {
+      return prefix.substring(0, prefix.length - 1);
+    }
+    return args.shift() || '';
+  })();
   msg.reply = (content, file, mode = getMode(msg, flags)) => {
     if (content.file && !file) {
       file = content.file;
