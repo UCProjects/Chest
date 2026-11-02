@@ -22,7 +22,7 @@ connection.on('messageCreate', (msg) => {
   if (ignoreSelf || ignoreBots || ignoreOthers) return;
 
   const filtered = msg.content.replace(/<@!/g, '<@');
-  const from = prefixes.map((pref) => pref.replace('@mention', connection.user.mention)).filter(_ => _);
+  const from = prefixes.map((pref) => pref.replace('@mention', connection.user.mention)).filter(Boolean);
   const prefix = from.find((pref) => filtered.startsWith(pref));
   if (!prefix) return;
 
