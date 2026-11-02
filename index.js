@@ -83,7 +83,7 @@ connection.on('messageCreate', (msg) => {
   msg.connection = connection;
   msg.mention = connection.user.mention;
 
-  Promise.resolve(flags.help ? commands.get('help') : commands.get(command.toLowerCase()))
+  Promise.resolve(flags.help ? commands.get('help') : commands.get(msg.command?.toLowerCase?.()))
     .then((command) => {
       if (!command || !command.enabled(msg) && !bypass(msg, { check: flags.admin })) return undefined;
       if (flags.help) {
