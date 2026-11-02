@@ -65,7 +65,7 @@ connection.on('messageCreate', (msg) => {
           message_id: msg.id,
         };
       }
-      return connection.createMessage(msg.channel.id, content, file)
+      return connection.createMessage(msg.channel.id, content, file);
     }
     let warn = true;
     if (modeValue === 'warn' || mode.note) {
