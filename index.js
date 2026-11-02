@@ -1,8 +1,8 @@
 require('dotenv').config();
-const commands = require('./src/commands');
 const Discord = require('eris');
 const parseFlags = require('chat-commands/src/flags');
 const loadPrefixes = require('chat-commands/src/prefixes');
+const commands = require('./src/commands');
 const cache = require('./src/cache');
 const { get: getMode } = require('./src/mode');
 
