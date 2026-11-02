@@ -52,8 +52,8 @@ connection.on('messageCreate', (msg) => {
       mode = file;
       file = undefined;
     }
-    const _mode = mode.value || mode;
-    if (_mode === 'normal' || (flags.bypass && _mode !== 'mod') || bypass(msg, {
+    const modeValue = mode.value || mode;
+    if (modeValue === 'normal' || (flags.bypass && modeValue !== 'mod') || bypass(msg, {
       check: true,
       permission: 'manageMessages',
     })) {
