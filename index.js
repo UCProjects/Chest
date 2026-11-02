@@ -66,20 +66,19 @@ connection.on('messageCreate', (msg) => {
         };
       }
       return connection.createMessage(msg.channel.id, content, file)
-    } else {
-      let warn = true;
-      if (_mode === 'warn' || mode.note) {
-        const message = mode.note || 'Redirecting to DM, please do not use commands here.';
-        msg.reply(message, 'normal');
-        warn = false;
-      }
-      return connection.getDMChannel(msg.author.id)
-        .then(chan => chan.createMessage(content, file))
-        .catch((e) => {
-          if (warn) return msg.reply('Unable to DM. Please allow direct messages from server members.', 'normal');
-          throw e;
-        });
     }
+    let warn = true;
+    if (modeValue === 'warn' || mode.note) {
+      const message = mode.note || 'Redirecting to DM, please do not use commands here.';
+      msg.reply(message, 'normal');
+      warn = false;
+    }
+    return connection.getDMChannel(msg.author.id)
+      .then((chan) => chan.createMessage(content, file))
+      .catch((e) => {
+        if (warn) return msg.reply('Unable to DM. Please allow direct messages from server members.', 'normal');
+        throw e;
+      });
   };
   msg.connection = connection;
   msg.mention = connection.user.mention;
