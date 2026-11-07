@@ -4,6 +4,7 @@ const undercards = require('./undercards');
 const { translate, load } = require('./lang');
 const { normalMode, simpleMode } = require('./lang/extend');
 const random = require('./util/random');
+const { find: findAlias } = require('./aliases');
 
 const cards = new Map();
 
@@ -66,10 +67,10 @@ exports.pick = (rarity = 'any', type = 'mix', baseIsCommon = true) => {
 
 function getClosest(needle = '', directory = []) {
   simpleMode();
-  const [card] = search(needle, directory, {
+  const card = findAlias(needle, directory) || search(needle, directory, {
     keySelector: ({ id }) => translate(`card-name-${id}`, 1),
     threshold: 0.8,
-  });
+  })[0];
   if (card) { // Return a clone and translate some things
     normalMode();
     return {
