@@ -1,3 +1,4 @@
+const { execFileSync } = require('child_process');
 const bytes = require('bytes');
 const Command = require('chat-commands/src/command');
 const pm2 = require('pm2');
@@ -5,6 +6,15 @@ const disabled = require('../disabled');
 const timespan = require('../util/timespan');
 
 const { pm_id: PROCESS } = process.env;
+const COMMIT = readCommit();
+
+function readCommit() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: __dirname, encoding: 'utf8' }).trim();
+  } catch {
+    return undefined;
+  }
+}
 
 function handler(msg) {
   return new Promise((res, rej) => {
@@ -15,7 +25,7 @@ function handler(msg) {
     pm2.describe(PROCESS, (err, data) => {
       if (err) rej(err);
       else res(data);
-    })
+    });
   }).then(([data]) => {
     const fields = [{
       name: 'Uptime',
@@ -44,6 +54,13 @@ function handler(msg) {
       value: msg.connection.guilds.size,
       inline: true,
     });
+    if (COMMIT) {
+      fields.push({
+        name: 'Commit',
+        value: `[${COMMIT.slice(0, 7)}](https://github.com/UCProjects/Chest/commit/${COMMIT})`,
+        inline: true,
+      });
+    }
     return {
       embed: {
         title: 'Chest',
