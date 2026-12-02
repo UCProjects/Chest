@@ -4,6 +4,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const { parse } = require('./lang');
 const { normalMode } = require('./lang/extend');
+const { normalize: normalizeName, pastNames } = require('./aliases');
 
 const exec = promisify(execFile);
 const remote = 'https://github.com/UCProjects/Card-Tracker.git';
@@ -42,6 +43,7 @@ const statusNames = new Map([
 
 const state = {
   versions: new Map(),
+  names: new Map(),
   head: undefined,
   next: 0,
   pending: undefined,
@@ -202,7 +204,9 @@ async function refresh() {
   const { stdout } = await git(['rev-parse', 'HEAD']);
   const head = stdout.trim();
   if (head === state.head) return;
-  state.versions = await build(head);
+  const versions = await build(head);
+  state.names = pastNames(new Map([...versions].map(([id, list]) => [id, list.map(({ card }) => card)])));
+  state.versions = versions;
   state.head = head;
 }
 
@@ -225,6 +229,8 @@ function load() {
 }
 
 exports.load = load;
+
+exports.resolve = (name) => state.names.get(normalizeName(name));
 
 exports.versions = async (id) => {
   const versions = await load();
