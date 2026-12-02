@@ -13,7 +13,7 @@ module.exports = `<html>
       <div class="cost black-bg center-v center-h">{{cost}}</div>
     </div>
     <div class="image">
-      <img class="avatar" src="${uc}/cards/{{image}}.png">
+      <img class="avatar" src="{{#if avatar}}{{avatar}}{{else}}${uc}/cards/{{image}}.png{{/if}}">
       <div class="status">
         {{#each status}}
           {{{this}}}

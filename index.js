@@ -4,6 +4,7 @@ const parseFlags = require('chat-commands/src/flags');
 const loadPrefixes = require('chat-commands/src/prefixes');
 const commands = require('./src/commands');
 const cache = require('./src/cache');
+const history = require('./src/history');
 const { get: getMode } = require('./src/mode');
 
 const prefixes = loadPrefixes(process.env.PREFIXES, ['@mention', 'card!', 'chest!', 'Card!', 'Chest!', 'c!', 'C!']);
@@ -104,6 +105,8 @@ connection.on('messageCreate', (msg) => {
   console.error(e);
   process.exit();
 });
+
+history.load();
 
 cache.load()
   .then(() => connection.connect())

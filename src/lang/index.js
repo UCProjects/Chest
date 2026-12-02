@@ -27,13 +27,10 @@ exports.translate = (message, ...args) => {
 exports.load = () => {
   if (Date.now() < next) return Promise.resolve();
   return undercards.get('/translation/en.json')
-    .then(({data}) => {
+    .then(({ data }) => {
       next = Date.now() + hour;
       Object.entries(data).forEach(([key, value]) => {
-        if (!value.includes('<')) return;
-        data[key] = value
-          .replaceAll('<br>', '\n')
-          .replaceAll('<', '&lt;');
+        data[key] = escape(value);
       });
       setTimeout(() => events.emit('load', { ...data }));
       config.set('lang.en', data);
@@ -42,6 +39,22 @@ exports.load = () => {
     .catch(console.error);
 };
 
+exports.parse = (text = '') => {
+  try {
+    return banana.parser.parse(escape(text), []);
+  } catch (e) {
+    console.error(e);
+    return 'Translation error.';
+  }
+};
+
 exports.events = events;
+
+function escape(value) {
+  if (!value.includes('<')) return value;
+  return value
+    .replaceAll('<br>', '\n')
+    .replaceAll('<', '&lt;');
+}
 
 extend(banana, exports.translate);
