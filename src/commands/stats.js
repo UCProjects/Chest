@@ -10,7 +10,8 @@ const COMMIT = readCommit();
 
 function readCommit() {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: __dirname, encoding: 'utf8' }).trim();
+    const [hash, time] = execFileSync('git', ['log', '-1', '--format=%H %ct'], { cwd: __dirname, encoding: 'utf8' }).trim().split(' ');
+    return { hash, time };
   } catch {
     return undefined;
   }
@@ -57,7 +58,7 @@ function handler(msg) {
     if (COMMIT) {
       fields.push({
         name: 'Commit',
-        value: `[${COMMIT.slice(0, 7)}](https://github.com/UCProjects/Chest/commit/${COMMIT})`,
+        value: `[${COMMIT.hash.slice(0, 7)}](https://github.com/UCProjects/Chest/commit/${COMMIT.hash}) <t:${COMMIT.time}:R>`,
         inline: true,
       });
     }
