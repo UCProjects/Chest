@@ -58,7 +58,7 @@ function handler(msg) {
     if (COMMIT) {
       fields.push({
         name: 'Commit',
-        value: `[${COMMIT.hash.slice(0, 7)}](https://github.com/UCProjects/Chest/commit/${COMMIT.hash}) <t:${COMMIT.time}:R>`,
+        value: `[${COMMIT.hash.slice(0, 7)}](https://github.com/UCProjects/Chest/commit/${COMMIT.hash})\n<t:${COMMIT.time}:R>`,
         inline: true,
       });
     }
