@@ -237,11 +237,20 @@ exports.versions = async (id) => {
   return (versions.get(Number(id)) || []).map(({ label: text }, i) => ({ number: i + 1, label: text }));
 };
 
+function nearestArt(list, index) {
+  const later = list.slice(index).find(({ png }) => png);
+  if (later) return later.png;
+  const earlier = list.slice(0, index).reverse().find(({ png }) => png);
+  return earlier ? earlier.png : undefined;
+}
+
 exports.card = async (id, number) => {
   const versions = await load();
-  const version = (versions.get(Number(id)) || [])[number - 1];
+  const list = versions.get(Number(id)) || [];
+  const version = list[number - 1];
   if (!version) return undefined;
-  const art = version.png ? (await readBlobs([version.png])).get(version.png) : undefined;
+  const png = nearestArt(list, number - 1);
+  const art = png ? (await readBlobs([png])).get(png) : undefined;
   normalMode();
   return {
     ...version.card,
