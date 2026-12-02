@@ -1,9 +1,13 @@
+const crypto = require('crypto');
+const fs = require('fs').promises;
+const path = require('path');
 const puppeteer = require('puppeteer');
 const Handlebars = require('handlebars');
 const { browserArgs } = require('../proxy');
 
 const TIMEOUT = 30000;
 const MAX_PAGES = 2;
+const cacheDir = path.join(process.cwd(), '.cache', 'renders');
 
 let browserPromise = null;
 let active = 0;
@@ -31,7 +35,9 @@ function acquire() {
     active++;
     return Promise.resolve();
   }
-  return new Promise((resolve) => waiting.push(resolve));
+  return new Promise((resolve) => {
+    waiting.push(resolve);
+  });
 }
 
 function release() {
@@ -40,27 +46,54 @@ function release() {
   else active--;
 }
 
-async function capture(html, content, beforeScreenshot) {
+async function capture(markup, beforeScreenshot) {
   const browser = await getBrowser();
   const page = await browser.newPage();
   try {
     page.setDefaultTimeout(TIMEOUT);
-    await page.setContent(Handlebars.compile(html)(content), { waitUntil: 'networkidle0' });
-    if (beforeScreenshot) await beforeScreenshot(page);
+    await page.setContent(markup, { waitUntil: 'networkidle0' });
+    const complete = beforeScreenshot ?
+      await Promise.resolve(beforeScreenshot(page)).then(() => true, (e) => {
+        console.error(e);
+        return false;
+      }) :
+      true;
     const body = await page.$('body');
-    return await body.screenshot({ type: 'png' });
+    return { buffer: await body.screenshot({ type: 'png' }), complete };
   } finally {
     await page.close();
   }
 }
 
-module.exports = async function render(html, content, beforeScreenshot) {
+async function screenshot(markup, beforeScreenshot) {
   await acquire();
   try {
-    return await capture(html, content, beforeScreenshot);
+    return await capture(markup, beforeScreenshot);
   } finally {
     release();
   }
+}
+
+async function store(file, buffer) {
+  const temp = `${file}.${crypto.randomUUID()}.tmp`;
+  await fs.mkdir(cacheDir, { recursive: true });
+  await fs.writeFile(temp, buffer);
+  await fs.rename(temp, file);
+}
+
+module.exports = async function render(html, content, beforeScreenshot) {
+  const { buffer } = await screenshot(Handlebars.compile(html)(content), beforeScreenshot);
+  return buffer;
+};
+
+module.exports.cached = async (html, content, beforeScreenshot) => {
+  const markup = Handlebars.compile(html)(content);
+  const file = path.join(cacheDir, `${crypto.createHash('sha256').update(markup).digest('hex')}.png`);
+  const hit = await fs.readFile(file).catch(() => undefined);
+  if (hit) return hit;
+  const { buffer, complete } = await screenshot(markup, beforeScreenshot);
+  if (complete) await store(file, buffer).catch((e) => console.error('Failed to cache render', e));
+  return buffer;
 };
 
 module.exports.close = async () => {
