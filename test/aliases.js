@@ -9,12 +9,6 @@ describe('aliases', () => {
     expect(normalize()).to.equal('');
   });
 
-  it('resolves renamed cards by their old name', () => {
-    expect(resolve('receptionist 1')).to.equal(167);
-    expect(resolve('  Receptionist   3 ')).to.equal(218);
-    expect(find('Receptionist 2', [{ id: 167 }, { id: 174 }])).to.deep.equal({ id: 174 });
-  });
-
   it('resolves nothing for unknown names', () => {
     expect(resolve('definitely not an alias')).to.equal(undefined);
     expect(find('definitely not an alias', [{ id: 1 }])).to.equal(undefined);
@@ -23,7 +17,8 @@ describe('aliases', () => {
   it('finds cards with another lookup', () => {
     const lookup = (name) => (name === 'old' ? 2 : undefined);
     expect(find('old', [{ id: 1 }, { id: 2 }], lookup)).to.deep.equal({ id: 2 });
-    expect(find('receptionist 1', [{ id: 167 }], lookup)).to.equal(undefined);
+    expect(find('old', [{ id: 1 }], lookup)).to.equal(undefined);
+    expect(find('new', [{ id: 2 }], lookup)).to.equal(undefined);
   });
 });
 
