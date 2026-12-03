@@ -260,7 +260,7 @@ module.exports = new Command({
   examples: [
     '`<command> MyUser --register` - registers "MyUser" to your discord',
   ],
-  usage: '[<me|main>|username]',
+  usage: '[<me|main>|username|userid]',
   description: 'Lookup current leaderboard',
   flags: [{
     alias: ['register', 'r', '+', 'save'],
