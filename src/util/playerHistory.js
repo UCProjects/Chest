@@ -1,3 +1,4 @@
+const { default: axios } = require('axios');
 const { second, hour } = require('./time');
 
 const site = 'https://leaderboard.uc.feildmaster.com';
@@ -17,10 +18,11 @@ function playerUrl(id) {
 }
 
 async function fetchJson(path) {
-  const response = await fetch(`${site}${dataPath}/${path}`, { signal: AbortSignal.timeout(requestTimeout) });
-  if (response.status === 404) return {};
-  if (!response.ok) throw new Error(`Leaderboard site returned ${response.status} for ${path}`);
-  return response.json();
+  const { status, data } = await axios.get(`${site}${dataPath}/${path}`, {
+    timeout: requestTimeout,
+    validateStatus: (code) => (code >= 200 && code < 300) || code === 404,
+  });
+  return status === 404 ? {} : data;
 }
 
 function cached(path) {
