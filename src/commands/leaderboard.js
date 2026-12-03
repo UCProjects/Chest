@@ -7,6 +7,7 @@ const paginator = require('../util/pagination');
 const arrayChunk = require('../util/arrayChunk');
 const rankedLeaderboard = require('../util/rankedLeaderboard');
 const { progress } = require('../util/divisions');
+const { nameKey, playerUrl, findPlayers } = require('../util/playerHistory');
 
 const config = new Configstore('robot-98');
 
@@ -27,91 +28,156 @@ const userdata = {
   rank: 0, // Custom value
 };
 
-function playerUrl(id) {
-  return `https://ucprojects.github.io/Leaderboard/player?id=${id}`;
+function prefixOf(msg) {
+  return msg.prefix === msg.mention ? '@me ' : msg.prefix;
 }
 
 function handler(msg, args = [], flags = {}) {
   const needle = args.join('').toLowerCase();
+  const name = args.join(' ');
   return rankedLeaderboard()
-    .then((leaderboard) => {
+    .then(async (leaderboard) => {
       const register = this.flag('register', flags);
       const me = ['me', 'main'].includes(needle);
       if (register || this.flag('unregister', flags)) {
-        if (needle) {
-          const path = `leaderboard.${msg.author.id}`;
-          const entries = config.get(path) || {};
-          if (me) {
-            return getRegistered(leaderboard, entries, { msg });
-          }
-          const user = findUser(leaderboard, needle);
-          if (!user) return `* User \`${args.join(' ')}\` not found on leaderboard`;
-          if (register) {
-            entries[user.id] = user.username;
-            if (this.flag('main', flags)) {
-              entries.main = user.id;
-            }
-            config.set(path, entries);
-            return `Registered ${user.username}`;
-          } else {
-            if (entries[user.id]) {
-              delete entries[user.id];
-              if (entries.main === user.id) {
-                delete entries.main;
-              }
-              config.set(path, entries);
-              return `Deleted ${user.username}`;
-            } else {
-              return '* User not set';
-            }
-          }
-        } else {
-          return '* No username provided';
+        if (!needle) return '* No username provided';
+        const path = `leaderboard.${msg.author.id}`;
+        const entries = config.get(path) || {};
+        if (me) {
+          return getRegistered(leaderboard, entries, { msg });
         }
+        if (!register) {
+          const id = registeredId(leaderboard, entries, needle);
+          if (id === undefined) return '* User not set';
+          const username = entries[id];
+          delete entries[id];
+          if (`${entries.main}` === id) {
+            delete entries.main;
+          }
+          config.set(path, entries);
+          return `Deleted ${username}`;
+        }
+        const ranked = findUser(leaderboard, needle);
+        const players = ranked ? [ranked] : await searchHistory(needle);
+        if (!players) return `* User \`${name}\` not found on the current leaderboard`;
+        if (!players.length) return `* User \`${name}\` not found`;
+        if (players.length > 1) {
+          return listResult(players, name, `Use \`${prefixOf(msg)}${msg.command} ID --register\` to register one of them`);
+        }
+        const [user] = players;
+        entries[user.id] = user.username;
+        if (this.flag('main', flags)) {
+          entries.main = user.id;
+        }
+        config.set(path, entries);
+        return `Registered ${user.username}${ranked ? '' : ' (not ranked this season)'}`;
       }
       if (me) {
         const entries = config.get(`leaderboard.${msg.author.id}`);
         return getRegistered(leaderboard, entries, { main: this.flag('main', flags), msg });
-      } else if (needle) {
-        return singleResult(findUser(leaderboard, needle)) ||
-          `* User \`${args.join(' ')}\` not found`;
-      } else {
+      }
+      if (!needle) {
         const page = !flags.page || Number.isNaN(flags.page) ? 1 : flags.page;
         return multiResult(arrayChunk(leaderboard), undefined, msg, page);
       }
+      const ranked = findUser(leaderboard, needle);
+      if (ranked) return singleResult(ranked);
+      const players = await searchHistory(needle);
+      if (!players) return `* User \`${name}\` not found on the current leaderboard`;
+      if (players.length === 1) return unrankedResult(players[0]);
+      if (players.length) return listResult(players, name, 'None of them are ranked this season');
+      return `* User \`${name}\` not found`;
     });
 }
 
-function getRegistered(leaderboard = [userdata], entries = {}, {
+function searchHistory(needle) {
+  return findPlayers(needle).catch((error) => {
+    console.error('Player history lookup failed', error);
+    return undefined;
+  });
+}
+
+function registeredId(leaderboard, entries, needle) {
+  const ids = Object.keys(entries).filter((id) => id !== 'main');
+  const ranked = findUser(leaderboard, needle);
+  return ids.find((id) => id === needle) ||
+    ids.find((id) => nameKey(entries[id]) === needle) ||
+    ids.find((id) => ranked && `${ranked.id}` === id);
+}
+
+function getRegistered(leaderboard, entries = {}, {
   main = false,
   msg,
 } = {}) {
-  const prefix = msg.prefix === msg.mention ? '@me ' : msg.prefix;
+  const prefix = prefixOf(msg);
+  const registered = (id) => findUser(leaderboard, id) || { id: Number(id), username: entries[id] };
   if (main) {
-    return singleResult(findUser(leaderboard, entries.main)) || {
-        embed: {
-          description: [
-            `* ${entries.main ? 'Main not found' : 'No main registered'}`,
-            `Use \`${prefix}${msg.command} Username --register --main\` to register`,
-          ].join('\n'),
-        }
-      };
+    if (entries.main && entries[entries.main]) return playerResult(registered(`${entries.main}`));
+    return {
+      embed: {
+        description: [
+          `* ${entries.main ? 'Main not found' : 'No main registered'}`,
+          `Use \`${prefix}${msg.command} Username --register --main\` to register`,
+        ].join('\n'),
+      },
+    };
   }
   const users = Object.keys(entries)
-    .filter(_ => _ !== 'main')
-    .map(id => findUser(leaderboard, id))
-    .filter(_ => _);
-  if (users.length === 1) return singleResult(users[0]);
-  users.sort((a, b) => a.rank - b.rank);
+    .filter((id) => id !== 'main')
+    .map(registered);
+  if (users.length === 1) return playerResult(users[0]);
+  users.sort(byRank);
   return multiResult([...arrayChunk(users), ...users], 'Registered users', msg, 1, [
     '* None',
     `Use \`${prefix}${msg.command} Username --register\` to register`,
   ].join('\n'));
 }
 
-function findUser(leaderboard = [userdata], needle) {
-  return leaderboard.find(e => e.usernameSafe === needle) ||
-    leaderboard.find(e => e.id == needle);
+function findUser(leaderboard, needle) {
+  return leaderboard.find((e) => e.usernameSafe === needle) ||
+    leaderboard.find((e) => `${e.id}` === `${needle}`);
+}
+
+function byRank(a, b) {
+  if (a.rank === undefined || b.rank === undefined) return (a.rank === undefined) - (b.rank === undefined);
+  return a.rank - b.rank;
+}
+
+function rankLabel(entry) {
+  return entry.rank === undefined ? '-' : entry.rank + 1;
+}
+
+function playerResult(entry) {
+  return entry.rank === undefined ? unrankedResult(entry) : singleResult(entry);
+}
+
+function unrankedResult({ id, username }) {
+  return {
+    embed: {
+      author: {
+        name: username,
+        url: playerUrl(id),
+      },
+      description: [
+        'Not ranked this season',
+        `**ID**: ${id}`,
+        `[Player page](${playerUrl(id)})`,
+      ].join('\n'),
+    },
+  };
+}
+
+function listResult(players, name, footer) {
+  return {
+    embed: {
+      title: `Players matching "${name}"`,
+      description: [
+        ...players.map(({ id, username }) => `[${username}](${playerUrl(id)}) #${id}`),
+        '',
+        footer,
+      ].join('\n'),
+    },
+  };
 }
 
 function singleResult(entry = userdata) {
@@ -167,20 +233,22 @@ function singleResult(entry = userdata) {
     },
   };
 }
-function multiResult(entries = [], title, msg, page = 1, emptyMessage = '* None') {
+
+function multiResult(entries, title, msg, page = 1, emptyMessage = '* None') {
   return paginator(msg, entries, {
-    renderer(data = [], page, total) {
-      if (Array.isArray(data)) return {
-        embed: {
-          title: `${title || translate('leaderboard-title')} [${page}/${total}]`,
-          description: data.map(entry => `${entry.rank + 1}. [${entry.username}](${playerUrl(entry.id)}) #${entry.id}`).join('\n') || emptyMessage,
-        },
-      };
-      else {
-        const ret = singleResult(data);
-        ret.embed.author.name += ` [${page}/${total}]`;
-        return ret;
+    renderer(item, current, total) {
+      const data = item ?? [];
+      if (Array.isArray(data)) {
+        return {
+          embed: {
+            title: `${title || translate('leaderboard-title')} [${current}/${total}]`,
+            description: data.map((entry) => `${rankLabel(entry)}. [${entry.username}](${playerUrl(entry.id)}) #${entry.id}`).join('\n') || emptyMessage,
+          },
+        };
       }
+      const ret = playerResult(data);
+      ret.embed.author.name += ` [${current}/${total}]`;
+      return ret;
     },
     page,
   });
