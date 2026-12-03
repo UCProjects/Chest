@@ -6,10 +6,10 @@ const { normalMode, simpleMode } = require('./lang/extend');
 const random = require('./util/random');
 const { find: findAlias } = require('./aliases');
 const history = require('./history');
+const { day } = require('./util/time');
 
 const cards = new Map();
 
-const day = 24 * 60 * 1000;
 let next = Date.now();
 let lastVersion;
 

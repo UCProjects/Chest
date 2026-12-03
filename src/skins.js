@@ -1,8 +1,8 @@
 const config = require('./config');
 const undercards = require('./undercards');
 const login = require('./util/login');
+const { day } = require('./util/time');
 
-const day = 24 * 60 * 1000;
 let next = Date.now();
 
 const skins = new Map();
@@ -10,11 +10,11 @@ const artists = new Map([['', []]]);
 
 function set(skin) {
   skins.set(skin.id, skin);
-    const artist = skin.authorName;
-    const works = artists.get(artist) || [];
-    // Doesn't exist? Add it
-    if (!works.length) artists.set(artist, works);
-    works.push(skin);
+  const artist = skin.authorName;
+  const works = artists.get(artist) || [];
+  // Doesn't exist? Add it
+  if (!works.length) artists.set(artist, works);
+  works.push(skin);
 }
 
 config.get('skins', []).forEach(set);
@@ -24,7 +24,7 @@ function fetch() {
   if (!password) return Promise.reject('No login');
   if (Date.now() < next) return Promise.resolve();
   return login(password)
-    .then(Cookie => undercards.get('/CardSkinsConfig', { headers: { Cookie }, params: { action: 'shop' } }))
+    .then((Cookie) => undercards.get('/CardSkinsConfig', { headers: { Cookie }, params: { action: 'shop' } }))
     .then(({ data }) => {
       if (!data) throw new Error('Missing skin data');
       skins.clear();

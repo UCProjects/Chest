@@ -3,11 +3,11 @@ const Banana = require('banana-i18n');
 const config = require('../config');
 const undercards = require('../undercards');
 const extend = require('./extend');
+const { hour } = require('../util/time');
 
 const banana = new Banana('en');
 const events = new EventEmitter();
 
-const hour = 60 * 1000;
 let next = Date.now();
 
 banana.load(config.get('lang', {}));

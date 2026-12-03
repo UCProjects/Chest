@@ -1,9 +1,10 @@
 const undercards = require('../undercards');
 const login = require('./login');
+const { second, minute } = require('./time');
 
-const ttl = 30 * 1000;
-const maxStale = 10 * 60 * 1000;
-const requestTimeout = 15 * 1000;
+const ttl = 30 * second;
+const maxStale = 10 * minute;
+const requestTimeout = 15 * second;
 
 let entry = null;
 

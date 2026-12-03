@@ -5,12 +5,13 @@ const path = require('path');
 const { parse } = require('./lang');
 const { normalMode } = require('./lang/extend');
 const { normalize: normalizeName, pastNames } = require('./aliases');
+const { minute } = require('./util/time');
 
 const exec = promisify(execFile);
 const remote = 'https://github.com/UCProjects/Card-Tracker.git';
 const repo = path.join(process.cwd(), '.cache', 'card-tracker.git');
-const refreshInterval = 15 * 60 * 1000;
-const retryInterval = 10 * 60 * 1000;
+const refreshInterval = 15 * minute;
+const retryInterval = 10 * minute;
 
 const legacyStatuses = {
   taunt: 'Taunt',

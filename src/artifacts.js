@@ -1,8 +1,8 @@
 const config = require('./config');
 const undercards = require('./undercards');
 const login = require('./util/login');
+const { day } = require('./util/time');
 
-const day = 24 * 60 * 1000;
 let next = Date.now();
 
 const artifacts = new Map([[0, {}]]);
@@ -18,7 +18,7 @@ function fetch() {
   if (!password) return Promise.reject('No login');
   if (Date.now() < next) return Promise.resolve();
   return login(password)
-    .then(Cookie => undercards.get('/DecksConfig', { headers: { Cookie } }))
+    .then((Cookie) => undercards.get('/DecksConfig', { headers: { Cookie } }))
     .then(({ data }) => {
       if (!data?.allArtifacts) throw new Error('Missing artifact data');
       artifacts.clear();

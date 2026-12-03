@@ -1,7 +1,7 @@
 const undercards = require('./undercards');
 const login = require('./util/login');
+const { hour } = require('./util/time');
 
-const delay = 60 * 1000; // hour
 let next = Date.now();
 
 const decks = new Map([[0, {
@@ -33,10 +33,10 @@ function fetch() {
   if (!password) return Promise.reject('No login');
   if (Date.now() < next) return Promise.resolve();
   return login(password)
-    .then(Cookie => undercards.get('/HubDecksConfig', { headers: { Cookie }, params: { action: 'shop' } }))
+    .then((Cookie) => undercards.get('/HubDecksConfig', { headers: { Cookie }, params: { action: 'shop' } }))
     .then(({ data }) => {
       if (!data?.hubDecks) throw new Error('Missing hub data');
-      next = Date.now() + delay;
+      next = Date.now() + hour;
       decks.clear();
 
       JSON.parse(data.hubDecks).forEach((deck) => {
