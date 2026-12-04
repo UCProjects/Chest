@@ -64,6 +64,7 @@ div.health { width: 40px; border-left: 2px solid var(--border); color: var(--hea
 .PERSEVERANCE { color: var(--epic); }
 .KINDNESS { color: var(--kindness); }
 .JUSTICE { color: var(--justice); }
+.tropical { background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; }
 .switch_left { padding: 0px 0.2em; border-radius: 0.3em; background-color: rgba(0, 255, 255, 0.4); -webkit-box-decoration-break: clone; -o-box-decoration-break: clone; box-decoration-break: clone; }
 .switch_right { padding: 0px 0.2em; border-radius: 0.3em; background-color: rgba(255, 0, 0, 0.4); -webkit-box-decoration-break: clone; -o-box-decoration-break: clone; box-decoration-break: clone; }
 span.cost { color: var(--cost); }
