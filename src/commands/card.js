@@ -3,6 +3,7 @@ const cache = require('../cache');
 const history = require('../history');
 const { card: image } = require('../image');
 const disabled = require('../disabled');
+const stripTags = require('../util/stripTags');
 
 function plural(count) {
   return `${count} version${count === 1 ? '' : 's'}`;
@@ -10,10 +11,10 @@ function plural(count) {
 
 async function listVersions(card) {
   const versions = await history.versions(card.id);
-  if (!versions.length) return `* No version history for \`${card.name}\``;
+  if (!versions.length) return `* No version history for \`${stripTags(card.name)}\``;
   return {
     embed: {
-      title: `${card.name} (${plural(versions.length)})`,
+      title: `${stripTags(card.name)} (${plural(versions.length)})`,
       description: versions.map(({ number, label }) => `\`${number}\` ${label}`).join('\n'),
       footer: {
         text: 'Use --version <number> to view one',
@@ -24,9 +25,9 @@ async function listVersions(card) {
 
 async function renderVersion(card, number) {
   const versions = await history.versions(card.id);
-  if (!versions.length) return `* No version history for \`${card.name}\``;
+  if (!versions.length) return `* No version history for \`${stripTags(card.name)}\``;
   if (!Number.isInteger(number) || number < 1 || number > versions.length) {
-    return `* \`${card.name}\` has ${plural(versions.length)}, pick a number from 1 to ${versions.length}`;
+    return `* \`${stripTags(card.name)}\` has ${plural(versions.length)}, pick a number from 1 to ${versions.length}`;
   }
   return image(await history.card(card.id, number));
 }

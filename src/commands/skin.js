@@ -5,6 +5,7 @@ const disabled = require('../disabled');
 const paginator = require('../util/pagination');
 const chunker = require('../util/arrayChunk');
 const randomNumber = require('../util/randomNumber');
+const stripTags = require('../util/stripTags');
 
 function handler(msg, args = [], flags = {}) {
   return fetch().catch((e) => {
@@ -88,12 +89,12 @@ function handler(msg, args = [], flags = {}) {
     return get(needle).then((card) => {
       if (!card) return `* Skin \`${args.join(' ')}\` not found`;
       const works = [...skins.values()].filter(skin => skin.cardId === card.id && filter(skin));
-      if (!works.length) return `* ${card.name} has no skins`;
+      if (!works.length) return `* ${stripTags(card.name)} has no skins`;
       return paginator(msg, works, {
         renderer(skin, page, total) {
           return {
             embed: {
-              title: `${card.name} skins (${page}/${total})`,
+              title: `${stripTags(card.name)} skins (${page}/${total})`,
               description: skin.name,
               ...embedSkin(skin),
             },
