@@ -70,7 +70,9 @@ function handler(msg, args = [], flags = {}) {
           entries.main = user.id;
         }
         config.set(path, entries);
-        return `Registered ${user.username}${ranked ? '' : ' (not ranked this season)'}`;
+        const result = playerResult(ranked || user);
+        result.embed.footer = { text: `Registered ${user.username}` };
+        return result;
       }
       if (me) {
         const entries = config.get(`leaderboard.${msg.author.id}`);
