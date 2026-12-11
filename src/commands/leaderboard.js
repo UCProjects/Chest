@@ -55,7 +55,7 @@ function handler(msg, args = [], flags = {}) {
             delete entries.main;
           }
           config.set(path, entries);
-          return `Deleted ${username}`;
+          return `Removed ${username}`;
         }
         const ranked = findUser(leaderboard, needle);
         const players = ranked ? [ranked] : await searchHistory(needle);
@@ -71,7 +71,7 @@ function handler(msg, args = [], flags = {}) {
         }
         config.set(path, entries);
         const result = playerResult(ranked || user);
-        result.embed.footer = { text: `Registered ${user.username}` };
+        result.embed.footer = { text: 'Registered' };
         return result;
       }
       if (me) {
